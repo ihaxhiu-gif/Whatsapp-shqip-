@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Demo — Shqip</title>
+    <style>
+        /* Variabla dhe tema (Light / Dark) identike me stilin e WhatsApp */
+        :root {
+            --bg-app: #dadbd3;
+            --bg-panel: #ffffff;
+            --bg-header: #f0f2f5;
+            --bg-hover: #f5f6f6;
+            --bg-active: #ebebeb;
+            --bg-input: #ffffff;
+            --bg-input-muted: #f0f2f5;
+            --text-primary: #111b21;
+            --text-secondary: #54656f;
+            --text-muted: #667781;
+            --border-color: #e9edef;
+            --accent-teal: #008069;
+            --accent-green: #00a884;
+            --bubble-out: #d9fdd3;
+            --bubble-in: #ffffff;
+            --bubble-system: #ffeecd;
+            --bubble-system-text: #3b2f13;
+            --tick-read: #53bdeb;
+            --chat-bg: #efeae2;
+            --chat-dot: rgba(134, 150, 160, 0.22);
+            --shadow-soft: 0 4px 18px rgba(11, 20, 26, 0.12);
+        }
+
+        html.dark {
+            --bg-app: #0b141a;
+            --bg-panel: #111b21;
+            --bg-header: #202c33;
+            --bg-hover: #202c33;
+            --bg-active: #2a3942;
+            --bg-input: #2a3942;
+            --bg-input-muted: #202c33;
+            --text-primary: #e9edef;
+            --text-secondary: #aebac1;
+            --text-muted: #8696a0;
+            --border-color: #222e35;
+            --accent-teal: #00a884;
+            --accent-green: #00a884;
+            --bubble-out: #005c4b;
+            --bubble-in: #202c33;
+            --bubble-system: #182229;
+            --bubble-system-text: #ffd279;
+            --tick-read: #53bdeb;
+            --chat-bg: #0b141a;
+            --chat-dot: rgba(134, 150, 160, 0.11);
+            --shadow-soft: 0 6px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-app);
+            color: var(--text-primary);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Scrollbar i pastër */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(134, 150, 160, 0.35);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        /* Sfondi klasik i bisedës WhatsApp */
+        .wa-chat-canvas {
+            background-color: var(--chat-bg);
+            background-image:
+                radial-gradient(var(--chat-dot) 1.1px, transparent 1.1px),
+                radial-gradient(var(--chat-dot) 1.1px, var(--chat-bg) 1.1px);
+            background-size: 34px 34px;
+            background-position: 0 0, 17px 17px;
+        }
+
+        /* Bishtat klasikë në flluskën e parë të një grupi */
+        .wa-bubble {
+            position: relative;
+            max-width: min(82%, 520px);
+            padding: 6px 8px 6px 9px;
+            border-radius: 10px;
+            box-shadow: 0 1px 1px rgba(11, 20, 26, 0.08);
+            word-break: break-word;
+        }
+        .wa-bubble-out {
+            background: var(--bubble-out);
+        }
+        .wa-bubble-in {
+            background: var(--bubble-in);
+        }
+        .wa-bubble-out.has-tail {
+            border-top-right-radius: 0;
+        }
+        .wa-bubble-in.has-tail {
+            border-top-left-radius: 0;
+        }
+        .wa-bubble-out.has-tail::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: -7px;
+            width: 8px;
+            height: 13px;
+            background: var(--bubble-out);
+            clip-path: polygon(0 0, 0 100%, 100% 0);
+        }
+        .wa-bubble-in.has-tail::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -7px;
+            width: 8px;
+            height: 13px;
+            background: var(--bubble-in);
+            clip-path: polygon(100% 0, 100% 100%, 0 0);
+        }
+
+        /* Struktura kryesore e aplikacionit */
+        #app-shell {
+            display: flex;
+            height: 100dvh;
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+            background: var(--bg-panel);
+            box-shadow: var(--shadow-soft);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Paneli i majtë (Lista e bisedave) */
+        #sidebar {
+            width: 390px;
+            min-width: 310px;
+            max-width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            background: var(--bg-panel);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .wa-header {
+            height: 60px;
+            min-height: 60px;
+            padding: 0 14px;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .avatar-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            color: #ffffff;
+            flex-shrink: 0;
+            user-select: none;
+            position: relative;
+        }
+        .avatar-sm {
+            width: 34px;
+            height: 34px;
+            font-size: 12px;
+        }
+        .avatar-lg {
+            width: 72px;
+            height: 72px;
+            font-size: 24px;
+        }
+        .avatar-dev {
+            background: linear-gradient(135deg, #d97706, #b45309) !important;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.15s ease, color 0.15s ease;
+            flex-shrink: 0;
+        }
+        .icon-btn:hover {
+            background: rgba(134, 150, 160, 0.16);
+            color: var(--text-primary);
+        }
+
+        .search-wrap {
+            padding: 8px 12px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-input-muted);
+            border-radius: 10px;
+            padding: 7px 12px;
+        }
+        .search-box input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 13.5px;
+            outline: none;
+        }
+        .search-box input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
+            background: var(--bg-panel);
+        }
+        .filter-pill {
+            border: none;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--bg-input-muted);
+            color: var(--text-secondary);
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+        .filter-pill.active {
+            background: #d9fdd3;
+            color: #065f46;
+        }
+        html.dark .filter-pill.active {
+            background: #005c4b;
+            color: #d9fdd3;
+        }
+
+        #chat-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 14px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(134, 150, 160, 0.1);
+            transition: background 0.12s ease;
+        }
+        .chat-row:hover {
+            background: var(--bg-hover);
+        }
+        .chat-row.active {
+            background: var(--bg-active);
+        }
+
+        .badge-dev {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 1px 6px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: rgba(217, 119, 6, 0.16);
+            color: #d97706;
+            border: 1px solid rgba(217, 119, 6, 0.35);
+            vertical-align: middle;
+        }
+
+        .badge-unread {
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: var(--accent-green);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Paneli i djathtë (Biseda aktive) */
+        #chat-pane {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            position: relative;
+        }
+
+        #messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 4%;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .date-divider {
+            align-self: center;
+            margin: 8px 0 6px;
+            padding: 4px 11px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--bg-panel);
+            color: var(--text-secondary);
+            box-shadow: 0 1px 2px rgba(11, 20, 26, 0.08);
+        }
+
+        .e2ee-notice {
+            align-self: center;
+            max-width: 480px;
+            margin-bottom: 8px;
+            padding: 7px 12px;
+            border-radius: 9px;
+            font-size: 11px;
+            text-align: center;
+            background: var(--bubble-system);
+            color: var(--bubble-system-text);
+            box-shadow: 0 1px 2px rgba(11, 20, 26, 0.06);
+        }
+
+        .msg-row {
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .msg-row.first-in-group {
+            margin-top: 8px;
+        }
+        .msg-line {
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+            position: relative;
+        }
+        .msg-line.out {
+            justify-content: flex-end;
+        }
+        .msg-line.in {
+            justify-content: flex-start;
+        }
+
+        .msg-actions {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.14s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 2px 6px;
+            box-shadow: 0 2px 6px rgba(11, 20, 26, 0.12);
+            align-self: center;
+        }
+        .msg-row:hover .msg-actions,
+        .msg-row.menu-open .msg-actions {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .msg-action-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 12px;
+            padding: 3px 5px;
+            border-radius: 999px;
+            transition: transform 0.12s ease, background 0.12s ease;
+        }
+        .msg-action-btn:hover {
+            background: var(--bg-hover);
+            transform: scale(1.1);
+            color: var(--text-primary);
+        }
+
+        .msg-menu-dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            margin-top: 4px;
+            min-width: 165px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: var(--shadow-soft);
+            z-index: 30;
+            padding: 4px 0;
+        }
+        .msg-row.menu-open .msg-menu-dropdown {
+            display: block;
+        }
+        .msg-menu-dropdown.out {
+            right: 4px;
+        }
+        .msg-menu-dropdown.in {
+            left: 4px;
+        }
+        .msg-menu-item {
+            width: 100%;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            padding: 8px 12px;
+            text-align: left;
+            font-size: 12.5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .msg-menu-item:hover {
+            background: var(--bg-hover);
+        }
+        .msg-menu-item.danger {
+            color: #dc2626;
+        }
+
+        .quote-box {
+            margin-bottom: 5px;
+            padding: 5px 8px;
+            border-radius: 7px;
+            background: rgba(0, 0, 0, 0.055);
+            border-left: 3.5px solid var(--accent-teal);
+            font-size: 11.5px;
+        }
+        html.dark .quote-box {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .msg-meta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 3px;
+            font-size: 10.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            float: right;
+            margin-left: 10px;
+            user-select: none;
+        }
+        .tick-read {
+            color: var(--tick-read);
+            font-weight: 700;
+        }
+
+        .reactions-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: -5px;
+            z-index: 5;
+        }
+        .reactions-row.out {
+            justify-content: flex-end;
+            padding-right: 8px;
+        }
+        .reactions-row.in {
+            justify-content: flex-start;
+            padding-left: 8px;
+        }
+        .reaction-chip {
+            border: 1px solid var(--border-color);
+            background: var(--bg-panel);
+            color: var(--text-primary);
+            border-radius: 999px;
+            padding: 1px 6px;
+            font-size: 11px;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(11, 20, 26, 0.1);
+        }
+
+        /* Shiriti i përgjigjes (Reply preview) & i të shkruarit */
+        #reply-bar {
+            padding: 6px 12px 0;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border-color);
+        }
+        .reply-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 7px 11px;
+            border-radius: 9px;
+            background: var(--bg-panel);
+            border-left: 4px solid var(--accent-teal);
+        }
+
+        #typing-indicator {
+            padding: 4px 4%;
+            background: rgba(239, 234, 226, 0.85);
+            display: flex;
+            align-items: center;
+        }
+        html.dark #typing-indicator {
+            background: rgba(11, 20, 26, 0.85);
+        }
+        .typing-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent-teal);
+            background: var(--bg-panel);
+            box-shadow: 0 1px 2px rgba(11, 20, 26, 0.08);
+        }
+
+        /* Kompozuesi i mesazhit */
+        #composer {
+            min-height: 62px;
+            padding: 8px 12px;
+            background: var(--bg-header);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            position: relative;
+        }
+        #msg-input {
+            flex: 1;
+            border: none;
+            border-radius: 12px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            padding: 10px 14px;
+            font-size: 14px;
+            line-height: 19px;
+            max-height: 120px;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+        }
+        #msg-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: var(--accent-green);
+            color: #ffffff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+            transition: transform 0.12s ease, opacity 0.12s ease;
+        }
+        .send-btn:hover {
+            opacity: 0.92;
+            transform: scale(1.03);
+        }
+
+        /* Paneli i emoji-ve dhe shtojcave */
+        .popover-box {
+            position: absolute;
+            bottom: 68px;
+            left: 12px;
+            width: min(340px, calc(100% - 24px));
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            box-shadow: var(--shadow-soft);
+            padding: 10px;
+            z-index: 35;
+        }
+
+        /* Modalet dhe ekranet mbivendosës */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 20, 26, 0.65);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 60;
+        }
+        .modal-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-panel);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: var(--shadow-soft);
+            max-height: 90dvh;
+            overflow-y: auto;
+        }
+
+        .field-group {
+            margin-bottom: 13px;
+        }
+        .field-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+        .text-input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+        }
+        .text-input:focus {
+            border-color: var(--accent-green);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: none;
+            background: var(--accent-green);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+        .btn-primary:hover {
+            opacity: 0.92;
+        }
+
+        .btn-secondary {
+            padding: 8px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input-muted);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+        }
+
+        /* Toast njoftimi pa alert() */
+        #toast-box {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #111b21;
+            color: #ffffff;
+            padding: 9px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: var(--shadow-soft);
+            z-index: 100;
+            max-width: 90vw;
+            text-align: center;
+        }
+
+        /* Përshtatje për ekran të vogël (Mobile view) */
+        @media (max-width: 768px) {
+            #sidebar {
+                width: 100%;
+                min-width: 0;
+                position: absolute;
+                inset: 0;
+                transform: translateX(0);
+                transition: transform 0.22s ease;
+            }
+            #sidebar.mobile-hidden {
+                transform: translateX(-100%);
+                pointer-events: none;
+            }
+            #chat-pane {
+                width: 100%;
+                position: absolute;
+                inset: 0;
+            }
+            .mobile-back-btn {
+                display: inline-flex !important;
+            }
+        }
+        @media (min-width: 769px) {
+            .mobile-back-btn {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- EKRANI I HYRJES 1-TIME LOGIN ME @USERNAME & 1 USERNAME = 1 PAJISJE -->
+<div id="login-screen" class="overlay-screen hidden">
+    <div class="modal-card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+            <div class="avatar-circle" style="background:var(--accent-green);font-size:20px;">💬</div>
+            <div>
+                <h1 style="font-size:19px;font-weight:800;">WhatsApp Demo</h1>
+                <p style="font-size:12px;color:var(--text-muted);">1-Time Login • 1 Username = 1 Pajisje</p>
+            </div>
+        </div>
+
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.45;margin-bottom:14px;">
+            Identifikohu një herë të vetme me <strong>@username</strong>. Sesioni mbetet aktiv përgjithmonë në këtë shfletues dhe lidhet me ID-në unike të pajisjes tënde.
+        </p>
+
+        <form id="login-form" onsubmit="handleLoginSubmit(event)">
+            <div class="field-group">
+                <label class="field-label" for="login-name">Emri yt i shfaqur</label>
+                <input id="login-name" type="text" class="text-input" placeholder="p.sh. Ardit Krasniqi" required>
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="login-username">Username (@username)</label>
+                <input id="login-username" type="text" class="text-input" placeholder="p.sh. ardit_al ose developer" required>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
+                    Shkruaj <strong>developer</strong> për llogarinë speciale me akses në të gjitha bisedat e sistemit.
+                </div>
+            </div>
+
+            <div id="login-error" class="hidden" style="margin-bottom:12px;padding:9px 11px;border-radius:9px;background:rgba(220,38,38,0.12);color:#dc2626;font-size:12.5px;font-weight:600;"></div>
+
+            <button type="submit" class="btn-primary">Hyr dhe lidh pajisjen</button>
+        </form>
+
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-color);">
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:7px;">PROVO SHPEJT:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <button type="button" class="btn-secondary" onclick="quickFillLogin('Developer System', 'developer')">&lt;/&gt; developer</button>
+                <button type="button" class="btn-secondary" onclick="quickFillLogin('Arditi', 'arditi_demo')">@arditi_demo</button>
+                <button type="button" class="btn-secondary" onclick="quickFillLogin('Beni', 'beni_tirana')" title="I lidhur me pajisje tjetër">🔒 @beni_tirana</button>
+            </div>
+            <div id="login-device-info" style="font-size:11px;color:var(--text-muted);margin-top:10px;font-family:monospace;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- APLIKACIONI KRYESOR -->
+<div id="app-shell">
+    <!-- PANELI I MAJTË -->
+    <aside id="sidebar">
+        <div class="wa-header">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer;" onclick="openProfileModal()">
+                <div id="my-avatar" class="avatar-circle" style="background:var(--accent-teal);">ME</div>
+                <div style="min-width:0;">
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span id="my-name" style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Përdorues</span>
+                        <span id="my-dev-badge" class="badge-dev hidden">&lt;/&gt; DEV</span>
+                    </div>
+                    <div id="my-username" style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@user</div>
+                </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:2px;">
+                <button class="icon-btn" title="Statuset (Stories)" onclick="openStoriesModal()">⭕</button>
+                <button class="icon-btn" title="Kërko / Shto @username" onclick="focusSearchInput()">➕</button>
+                <button class="icon-btn" title="Tema e errët / e çelët" onclick="toggleTheme()">🌓</button>
+                <button class="icon-btn" title="Profili & Pajisja" onclick="openProfileModal()">⚙️</button>
+            </div>
+        </div>
+
+        <!-- Shiriti i kërkimit të menjëhershëm me @username -->
+        <div class="search-wrap">
+            <div class="search-box">
+                <span>🔍</span>
+                <input id="search-input" type="text" placeholder="Kërko bisedë ose @username..." oninput="renderSidebar()">
+                <button id="clear-search-btn" class="hidden" style="border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:13px;" onclick="clearSearch()">✕</button>
+            </div>
+        </div>
+
+        <!-- Filtrat -->
+        <div class="filter-bar">
+            <button class="filter-pill active" data-filter="all" onclick="setFilter('all')">Të gjitha</button>
+            <button class="filter-pill" data-filter="unread" onclick="setFilter('unread')">Të palexuara</button>
+            <button id="filter-all-chats" class="filter-pill hidden" data-filter="system" onclick="setFilter('system')">Të gjitha bisedat (DEV)</button>
+        </div>
+
+        <!-- Lista e bisedave dhe rezultateve të @username -->
+        <div id="chat-list"></div>
+    </aside>
+
+    <!-- PANELI I DJATHTË: BISEDA AKTIVE -->
+    <main id="chat-pane">
+        <div class="wa-header">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <button class="icon-btn mobile-back-btn" title="Kthehu" onclick="showSidebarMobile()">←</button>
+                <div id="active-avatar" class="avatar-circle" style="background:var(--accent-teal);">--</div>
+                <div style="min-width:0;cursor:pointer;" onclick="openChatInfoModal()">
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span id="active-name" style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Zgjidh një bisedë</span>
+                        <span id="active-dev-badge" class="badge-dev hidden">&lt;/&gt; DEV</span>
+                    </div>
+                    <div id="active-status" style="font-size:12px;color:var(--accent-teal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">në linjë</div>
+                </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:4px;">
+                <button class="icon-btn" title="Video Call" onclick="startCall('video')">📹</button>
+                <button class="icon-btn" title="Voice Call" onclick="startCall('audio')">📞</button>
+                <button class="icon-btn" title="Informacion" onclick="openChatInfoModal()">⋮</button>
+            </div>
+        </div>
+
+        <!-- Zona e mesazheve -->
+        <div id="messages-container" class="wa-chat-canvas" onclick="closeAllMessageMenus()"></div>
+
+        <!-- Treguesi i të shkruarit -->
+        <div id="typing-indicator" class="hidden">
+            <div class="typing-pill">
+                <span id="typing-text">duke shkruar...</span>
+            </div>
+        </div>
+
+        <!-- Shiriti i përgjigjes (Reply) -->
+        <div id="reply-bar" class="hidden">
+            <div class="reply-inner">
+                <div style="min-width:0;flex:1;">
+                    <div id="reply-author" style="font-size:11.5px;font-weight:700;color:var(--accent-teal);">Përgjigje</div>
+                    <div id="reply-snippet" style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+                </div>
+                <button class="icon-btn" style="width:28px;height:28px;font-size:13px;" onclick="cancelReply()">✕</button>
+            </div>
+        </div>
+
+        <!-- Popover për Emoji -->
+        <div id="emoji-popover" class="popover-box hidden">
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">EMOJI TË SHPEJTA</div>
+            <div id="emoji-grid" style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;font-size:20px;text-align:center;"></div>
+        </div>
+
+        <!-- Popover për Foto / Video / Dokument -->
+        <div id="attach-popover" class="popover-box hidden" style="left:54px;width:230px;">
+            <button class="msg-menu-item" onclick="triggerMediaPicker('image/*')">🖼️ Foto nga pajisja</button>
+            <button class="msg-menu-item" onclick="triggerMediaPicker('video/*')">🎥 Video nga pajisja</button>
+            <button class="msg-menu-item" onclick="sendDemoDocument()">📄 Dokument PDF</button>
+        </div>
+
+        <input id="media-file-input" type="file" class="hidden" onchange="handleMediaFileSelected(event)">
+
+        <!-- Kompozuesi i mesazheve -->
+        <div id="composer">
+            <button class="icon-btn" title="Emoji" onclick="togglePopover('emoji-popover')">😊</button>
+            <button class="icon-btn" title="Dërgo foto / video" onclick="togglePopover('attach-popover')">📎</button>
+            <textarea id="msg-input" rows="1" placeholder="Shkruaj një mesazh" oninput="handleComposerInput()" onkeydown="handleComposerKeydown(event)"></textarea>
+            <button id="mic-btn" class="icon-btn" title="Mesazh zanor" onclick="sendVoiceNote()">🎤</button>
+            <button id="send-btn" class="send-btn hidden" title="Dërgo" onclick="sendTextMessage()">➤</button>
+        </div>
+    </main>
+</div>
+
+<!-- MODAL PËR THIRRJE AUDIO / VIDEO ME FALLBACK TË SIGURT -->
+<div id="call-modal" class="overlay-screen hidden">
+    <div class="modal-card" style="text-align:center;">
+        <div id="call-badge" style="font-size:11px;font-weight:700;color:var(--accent-green);margin-bottom:8px;">THIRRJE E ENKRIPTUAR</div>
+        <div id="call-avatar" class="avatar-circle avatar-lg" style="margin:0 auto 10px;background:var(--accent-teal);">--</div>
+        <h3 id="call-name" style="font-size:18px;font-weight:800;">Kontakt</h3>
+        <p id="call-status" style="font-size:13px;color:var(--text-secondary);margin:4px 0 12px;">Duke u lidhur...</p>
+
+        <div id="call-media-box" class="hidden" style="margin-bottom:14px;border-radius:12px;overflow:hidden;background:#0b141a;border:1px solid var(--border-color);padding:8px;">
+            <video id="call-video-preview" autoplay playsinline muted style="width:100%;max-height:220px;border-radius:8px;object-fit:cover;background:#111b21;"></video>
+            <div id="call-fallback-note" style="font-size:11.5px;color:#aebac1;margin-top:6px;"></div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:14px;margin-top:10px;">
+            <button id="call-mute-btn" class="btn-secondary" onclick="toggleCallMute()">🎙️ Mikrofoni</button>
+            <button id="call-end-btn" style="padding:10px 18px;border-radius:999px;border:none;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;" onclick="endActiveCall()">📵 Mbyll</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL PËR STATUS (STORIES) -->
+<div id="stories-modal" class="overlay-screen hidden" onclick="closeModalByBackdrop(event, 'stories-modal')">
+    <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="font-size:17px;font-weight:800;">Statuset (24h)</h3>
+            <button class="icon-btn" onclick="closeModal('stories-modal')">✕</button>
+        </div>
+        <div id="stories-list" style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;"></div>
+        <div style="display:flex;gap:8px;">
+            <input id="new-story-input" type="text" class="text-input" placeholder="Shkruaj një status të ri...">
+            <button class="btn-primary" style="width:auto;padding:0 16px;" onclick="publishNewStory()">Posto</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL PËR PROFILIN & PAJISJEN -->
+<div id="profile-modal" class="overlay-screen hidden" onclick="closeModalByBackdrop(event, 'profile-modal')">
+    <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="font-size:17px;font-weight:800;">Profili & Pajisja</h3>
+            <button class="icon-btn" onclick="closeModal('profile-modal')">✕</button>
+        </div>
+        <div style="padding:12px;border-radius:12px;background:var(--bg-input-muted);margin-bottom:14px;font-size:12.5px;line-height:1.6;">
+            <div><strong>Përdoruesi:</strong> <span id="prof-name"></span> (<span id="prof-user"></span>)</div>
+            <div><strong>Sesioni:</strong> Aktiv (1-Time Login i përhershëm)</div>
+            <div><strong>Device ID:</strong> <span id="prof-device" style="font-family:monospace;"></span></div>
+            <div><strong>Rregulli:</strong> 1 Username = 1 Pajisje</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-secondary" onclick="toggleTheme()">🌓 Ndrysho Temën</button>
+            <button class="btn-secondary" onclick="resetDemoChats()">🔄 Rivendos Bisedat</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL PËR INFORMACIONIN E BISEDËS -->
+<div id="chat-info-modal" class="overlay-screen hidden" onclick="closeModalByBackdrop(event, 'chat-info-modal')">
+    <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="font-size:17px;font-weight:800;">Detajet e bisedës</h3>
+            <button class="icon-btn" onclick="closeModal('chat-info-modal')">✕</button>
+        </div>
+        <div id="chat-info-body" style="font-size:13px;line-height:1.6;color:var(--text-secondary);"></div>
+    </div>
+</div>
+
+<!-- SHIKUESI I MEDIAS (FOTO / VIDEO) -->
+<div id="media-viewer" class="overlay-screen hidden" onclick="closeModal('media-viewer')">
+    <div style="max-width:92vw;max-height:88vh;background:var(--bg-panel);padding:14px;border-radius:14px;text-align:center;" onclick="event.stopPropagation()">
+        <div id="media-viewer-title" style="font-size:13px;font-weight:700;margin-bottom:8px;"></div>
+        <div id="media-viewer-content"></div>
+        <button class="btn-secondary" style="margin-top:10px;" onclick="closeModal('media-viewer')">Mbyll</button>
+    </div>
+</div>
+
+<div id="toast-box" class="hidden"></div>
+
+<script>
+(function () {
+    "use strict";
+
+    // Çelësat e ruajtjes lokale
+    const STORAGE_KEYS = {
+        DEVICE_ID: "wa_demo_device_id_v1",
+        SESSION: "wa_demo_session_v1",
+        DEVICE_REGISTRY: "wa_demo_device_registry_v1",
+        CHATS: "wa_demo_chats_v1",
+        STORIES: "wa_demo_stories_v1",
+        THEME: "wa_demo_theme_v1"
+    };
+
+    const QUICK_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+    const EMOJI_PICKER_LIST = [
+        "😀", "😂", "🥰", "😎", "🤩", "😭", "😡", "🤔",
+        "👍", "👎", "👏", "🙏", "🔥", "❤️", "🎉", "✅",
+        "🚀", "💻", "📱", "📷", "🎥", "🎤", "🌟", "💬"
+    ];
+
+    // Direktoria e përdoruesve të regjistruar për kërkim të menjëhershëm me @username
+    const USER_DIRECTORY = [
+        {
+            username: "@developer",
+            name: "System Developer",
+            initials: "</>",
+            color: "#d97706",
+            isDeveloper: true,
+            bio: "Llogari zyrtare e zhvilluesit me akses të plotë në sistem."
+        },
+        {
+            username: "@klea_design",
+            name: "Klea Hoxha",
+            initials: "KH",
+            color: "#0284c7",
+            bio: "UI/UX Designer • Tiranë"
+        },
+        {
+            username: "@dritan_tech",
+            name: "Dritan Berisha",
+            initials: "DB",
+            color: "#7c3aed",
+            bio: "Full-Stack Developer"
+        },
+        {
+            username: "@era_vlore",
+            name: "Era Gjoka",
+            initials: "EG",
+            color: "#db2777",
+            bio: "Product Manager • Vlorë"
+        },
+        {
+            username: "@redi_shkoder",
+            name: "Redi Marku",
+            initials: "RM",
+            color: "#059669",
+            bio: "Mobile Engineer • Shkodër"
+        }
+    ];
+
+    // Bisedat fillestare (përfshijnë @developer për përdoruesit e zakonshëm dhe bisedat e sistemit për @developer)
+    function createDefaultChats() {
+        const tNow = getTimeNow();
+        return [
+            {
+                id: "chat_developer",
+                name: "System Developer",
+                username: "@developer",
+                initials: "</>",
+                color: "#d97706",
+                isDeveloperContact: true,
+                isSystemChat: false,
+                statusText: "në linjë • Suport zyrtar",
+                unread: 0,
+                lastTime: tNow,
+                autoReplies: [
+                    "Përshëndetje! Unë jam @developer. Si mund të të ndihmoj sot?",
+                    "Mesazhet dhe thirrjet po funksionojnë normalisht në këtë pajisje.",
+                    "Mund të kërkosh çdo @username nga shiriti i kërkimit për të nisur bisedë."
+                ],
+                messages: [
+                    {
+                        id: "m_dev_1",
+                        sender: "them",
+                        senderName: "System Developer",
+                        text: "Mirë se erdhe! Unë jam llogaria @developer — e dukshme për çdo përdorues të aplikacionit.",
+                        time: tNow,
+                        dateLabel: "Sot",
+                        type: "text",
+                        status: "read",
+                        reactions: [{ emoji: "👍", user: "system" }]
+                    }
+                ]
+            },
+            {
+                id: "chat_klea",
+                name: "Klea Hoxha",
+                username: "@klea_design",
+                initials: "KH",
+                color: "#0284c7",
+                isSystemChat: false,
+                statusText: "në linjë",
+                unread: 1,
+                lastTime: tNow,
+                autoReplies: [
+                    "Super ide! Duket shumë pastër dhe shpejt.",
+                    "Po e testoj tani në celular dhe desktop.",
+                    "A bëjmë një video call shpejt?"
+                ],
+                messages: [
+                    {
+                        id: "m_klea_1",
+                        sender: "them",
+                        senderName: "Klea Hoxha",
+                        text: "Përshëndetje! Si po ecën testimi i chat-it?",
+                        time: tNow,
+                        dateLabel: "Sot",
+                        type: "text",
+                        status: "read",
+                        reactions: []
+                    }
+                ]
+            },
+            {
+                id: "chat_sys_1",
+                name: "Beni ↔ Era (Bisedë Sistemi)",
+                username: "@beni_tirana • @era_vlore",
+                initials: "BE",
+                color: "#4f46e5",
+                isSystemChat: true,
+                statusText: "Kanal sistemi • Akses i plotë @developer",
+                unread: 0,
+                lastTime: tNow,
+                autoReplies: [
+                    "[Log Sistemi] Përdoruesit vijuan bisedën në kanal.",
+                    "[Log Sistemi] Sinkronizimi i mesazheve u krye me sukses."
+                ],
+                messages: [
+                    {
+                        id: "m_sys_1",
+                        sender: "them",
+                        senderName: "Beni (@beni_tirana)",
+                        text: "Era, a e pe përditësimin e ri të aplikacionit?",
+                        time: tNow,
+                        dateLabel: "Sot",
+                        type: "text",
+                        status: "read",
+                        reactions: []
+                    },
+                    {
+                        id: "m_sys_2",
+                        sender: "them",
+                        senderName: "Era (@era_vlore)",
+                        text: "Po, u lidha me username-in tim dhe punon pa problem.",
+                        time: tNow,
+                        dateLabel: "Sot",
+                        type: "text",
+                        status: "read",
+                        reactions: []
+                    }
+                ]
+            }
+        ];
+    }
+
+    function createDefaultStories() {
+        return [
+            {
+                id: "st_1",
+                author: "System Developer (@developer)",
+                text: "Sistemi aktiv • 1 Username = 1 Pajisje • E2EE",
+                time: "Sot"
+            },
+            {
+                id: "st_2",
+                author: "Klea Hoxha (@klea_design)",
+                text: "Duke testuar flluskat e reja dhe reaksionet emoji ✨",
+                time: "Sot"
+            }
+        ];
+    }
+
+    // Gjendja e aplikacionit në memorie
+    let deviceId = "";
+    let currentUser = null;
+    let chats = [];
+    let stories = [];
+    let activeChatId = null;
+    let currentFilter = "all";
+    let replyingTo = null;
+    let activeCallTimer = null;
+    let activeCallSeconds = 0;
+    let activeCallStream = null;
+    let callMuted = false;
+
+    function getTimeNow() {
+        const d = new Date();
+        return d.toLocaleTimeString("sq-AL", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function normalizeUsername(raw) {
+        const cleaned = String(raw || "").trim().toLowerCase().replace(/^@+/, "").replace(/[^a-z0-9._-]/g, "");
+        return cleaned ? "@" + cleaned : "";
+    }
+
+    function showToast(msg) {
+        const box = document.getElementById("toast-box");
+        box.textContent = msg;
+        box.classList.remove("hidden");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+            box.classList.add("hidden");
+        }, 2600);
+    }
+
+    function safeStorageGet(key, fallback = null) {
+        try {
+            const v = localStorage.getItem(key);
+            return v === null ? fallback : v;
+        } catch (err) {
+            return fallback;
+        }
+    }
+
+    function safeStorageSet(key, val) {
+        try {
+            localStorage.setItem(key, val);
+        } catch (err) {
+            // Injoro nëse hapësira kufizohet
+        }
+    }
+
+    // Gjeneron ose lexon ID-në unike të pajisjes
+    function initDeviceId() {
+        let id = safeStorageGet(STORAGE_KEYS.DEVICE_ID);
+        if (!id) {
+            const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+            id = "DEV-" + rand + "-" + Date.now().toString(36).toUpperCase().slice(-4);
+            safeStorageSet(STORAGE_KEYS.DEVICE_ID, id);
+        }
+        return id;
+    }
+
+    // Regjistri i pajisjeve për rregullin: 1 Username = 1 Pajisje
+    function getDeviceRegistry() {
+        const raw = safeStorageGet(STORAGE_KEYS.DEVICE_REGISTRY);
+        let reg = {};
+        if (raw) {
+            try {
+                reg = JSON.parse(raw) || {};
+            } catch (err) {
+                reg = {};
+            }
+        }
+        // @beni_tirana vendoset si i lidhur me një pajisje tjetër për testimin e bllokimit
+        if (!reg["@beni_tirana"]) {
+            reg["@beni_tirana"] = "DEV-OTHER-PHONE-9001";
+        }
+        safeStorageSet(STORAGE_KEYS.DEVICE_REGISTRY, JSON.stringify(reg));
+        return reg;
+    }
+
+    function initTheme() {
+        const saved = safeStorageGet(STORAGE_KEYS.THEME, "light");
+        document.documentElement.classList.toggle("dark", saved === "dark");
+    }
+
+    window.toggleTheme = function () {
+        const isDark = document.documentElement.classList.toggle("dark");
+        safeStorageSet(STORAGE_KEYS.THEME, isDark ? "dark" : "light");
+        showToast(isDark ? "U aktivizua Dark Mode" : "U aktivizua Light Mode");
+    };
+
+    // 1-Time Login & 1 Username = 1 Pajisje
+    function checkSession() {
+        const rawSession = safeStorageGet(STORAGE_KEYS.SESSION);
+        if (rawSession) {
+            try {
+                const parsed = JSON.parse(rawSession);
+                if (parsed && parsed.username && parsed.deviceId === deviceId) {
+                    currentUser = parsed;
+                    return true;
+                }
+            } catch (err) {
+                // Vazhdo te ekrani i hyrjes
+            }
+        }
+        return false;
+    }
+
+    window.quickFillLogin = function (name, uname) {
+        document.getElementById("login-name").value = name;
+        document.getElementById("login-username").value = uname;
+        document.getElementById("login-error").classList.add("hidden");
+    };
+
+    window.handleLoginSubmit = function (event) {
+        event.preventDefault();
+        const nameInput = document.getElementById("login-name").value.trim();
+        const uname = normalizeUsername(document.getElementById("login-username").value);
+        const errBox = document.getElementById("login-error");
+
+        if (!nameInput || uname.length < 2) {
+            errBox.textContent = "Vendos emrin dhe një @username të vlefshëm.";
+            errBox.classList.remove("hidden");
+            return;
+        }
+
+        const registry = getDeviceRegistry();
+        const boundDevice = registry[uname];
+
+        if (boundDevice && boundDevice !== deviceId) {
+            errBox.textContent = "Ky username (" + uname + ") është i lidhur me një pajisje tjetër (" + boundDevice + "). Rregulli: 1 Username = 1 Pajisje.";
+            errBox.classList.remove("hidden");
+            return;
+        }
+
+        // Lidh username-in me këtë pajisje dhe ruaj sesionin e përhershëm (1-Time Login)
+        registry[uname] = deviceId;
+        safeStorageSet(STORAGE_KEYS.DEVICE_REGISTRY, JSON.stringify(registry));
+
+        const isDev = uname === "@developer";
+        const initials = isDev
+            ? "</>"
+            : nameInput
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map(p => p[0] ? p[0].toUpperCase() : "")
+                  .join("") || "U";
+
+        currentUser = {
+            displayName: isDev ? "System Developer" : nameInput,
+            username: uname,
+            initials: initials,
+            isDeveloper: isDev,
+            deviceId: deviceId
+        };
+
+        safeStorageSet(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
+        errBox.classList.add("hidden");
+        document.getElementById("login-screen").classList.add("hidden");
+        bootMainApp();
+        showToast("Hyrja u krye si " + currentUser.username + " (sesioni u ruajt)");
+    };
+
+    function loadChatsAndStories() {
+        const rawChats = safeStorageGet(STORAGE_KEYS.CHATS);
+        if (rawChats) {
+            try {
+                const parsed = JSON.parse(rawChats);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    chats = parsed;
+                } else {
+                    chats = createDefaultChats();
+                }
+            } catch (err) {
+                chats = createDefaultChats();
+            }
+        } else {
+            chats = createDefaultChats();
+        }
+
+        // Sigurohu që @developer të ekzistojë gjithmonë për përdoruesit e zakonshëm
+        if (!currentUser.isDeveloper && !chats.some(c => c.username === "@developer")) {
+            chats.unshift(createDefaultChats()[0]);
+        }
+
+        const rawStories = safeStorageGet(STORAGE_KEYS.STORIES);
+        if (rawStories) {
+            try {
+                const parsedS = JSON.parse(rawStories);
+                stories = Array.isArray(parsedS) ? parsedS : createDefaultStories();
+            } catch (err) {
+                stories = createDefaultStories();
+            }
+        } else {
+            stories = createDefaultStories();
+        }
+
+        saveState();
+    }
+
+    function saveState() {
+        safeStorageSet(STORAGE_KEYS.CHATS, JSON.stringify(chats));
+        safeStorageSet(STORAGE_KEYS.STORIES, JSON.stringify(stories));
+    }
+
+    function bootMainApp() {
+        const myAvatar = document.getElementById("my-avatar");
+        myAvatar.textContent = currentUser.initials;
+        myAvatar.classList.toggle("avatar-dev", !!currentUser.isDeveloper);
+
+        document.getElementById("my-name").textContent = currentUser.displayName;
+        document.getElementById("my-username").textContent = currentUser.username;
+
+        if (currentUser.isDeveloper) {
+            document.getElementById("my-dev-badge").classList.remove("hidden");
+            document.getElementById("filter-all-chats").classList.remove("hidden");
+        } else {
+            document.getElementById("my-dev-badge").classList.add("hidden");
+            document.getElementById("filter-all-chats").classList.add("hidden");
+        }
+
+        loadChatsAndStories();
+        renderEmojiPicker();
+        renderSidebar();
+
+        const firstChat = chats.find(c => currentUser.isDeveloper ? true : !c.isSystemChat);
+        if (firstChat) {
+            selectChat(firstChat.id);
+        }
+    }
+
+    // Kërkimi me @username & lista e bisedave
+    window.focusSearchInput = function () {
+        const inp = document.getElementById("search-input");
+        inp.focus();
+        inp.select();
+    };
+
+    window.clearSearch = function () {
+        document.getElementById("search-input").value = "";
+        renderSidebar();
+    };
+
+    window.setFilter = function (filterKey) {
+        currentFilter = filterKey;
+        document.querySelectorAll(".filter-pill").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.filter === filterKey);
+        });
+        renderSidebar();
+    };
+
+    function getMessagePreview(msg) {
+        if (!msg) return "Nis një bisedë të re";
+        if (msg.deletedForEveryone) return "Ky mesazh u fshi";
+        if (msg.type === "voice") return "🎤 Mesazh zanor (" + (msg.duration || "0:03") + ")";
+        if (msg.type === "photo") return msg.caption ? "📷 " + msg.caption : "📷 Foto";
+        if (msg.type === "video") return msg.caption ? "🎥 " + msg.caption : "🎥 Video";
+        if (msg.type === "doc") return "📄 " + (msg.fileName || "Dokument.pdf");
+        if (msg.type === "call") return (msg.callType === "video" ? "📹 " : "📞 ") + msg.text;
+        return msg.text || "";
+    }
+
+    window.renderSidebar = function () {
+        const queryRaw = document.getElementById("search-input").value.trim().toLowerCase();
+        document.getElementById("clear-search-btn").classList.toggle("hidden", queryRaw.length === 0);
+
+        const listEl = document.getElementById("chat-list");
+        listEl.innerHTML = "";
+
+        const visibleChats = chats.filter(c => {
+            if (!currentUser.isDeveloper && c.isSystemChat) return false;
+            if (currentFilter === "unread" && c.unread <= 0) return false;
+            if (currentFilter === "system" && !c.isSystemChat) return false;
+
+            if (!queryRaw) return true;
+            const hay = (c.name + " " + (c.username || "")).toLowerCase();
+            return hay.includes(queryRaw);
+        });
+
+        visibleChats.forEach(chat => {
+            const visibleMsgs = (chat.messages || []).filter(m => !m.deletedForMe);
+            const lastMsg = visibleMsgs[visibleMsgs.length - 1];
+            const preview = getMessagePreview(lastMsg);
+            const prefix = lastMsg && lastMsg.sender === "me" && !lastMsg.deletedForEveryone && lastMsg.type === "text" ? "Ti: " : "";
+
+            const row = document.createElement("div");
+            row.className = "chat-row" + (chat.id === activeChatId ? " active" : "");
+            row.onclick = () => selectChat(chat.id);
+
+            const devTag = chat.username === "@developer" ? '<span class="badge-dev">&lt;/&gt; DEV</span>' : "";
+            const sysTag = chat.isSystemChat ? '<span class="badge-dev">SISTEM</span>' : "";
+            const unreadBadge = chat.unread > 0 ? '<span class="badge-unread">' + chat.unread + "</span>" : "";
+
+            row.innerHTML =
+                '<div class="avatar-circle ' + (chat.username === "@developer" ? "avatar-dev" : "") + '" style="background:' + escapeHtml(chat.color || "#008069") + ';">' + escapeHtml(chat.initials || "U") + "</div>" +
+                '<div style="flex:1;min-width:0;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                        '<div style="display:flex;align-items:center;gap:5px;min-width:0;">' +
+                            '<span style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(chat.name) + "</span>" +
+                            devTag +
+                            sysTag +
+                        "</div>" +
+                        '<span style="font-size:11px;color:' + (chat.unread > 0 ? "var(--accent-green)" : "var(--text-muted)") + ';font-weight:' + (chat.unread > 0 ? "700" : "400") + ';flex-shrink:0;">' + escapeHtml(chat.lastTime || "") + "</span>" +
+                    "</div>" +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px;">' +
+                        '<span style="font-size:12.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(prefix + preview) + "</span>" +
+                        unreadBadge +
+                    "</div>" +
+                "</div>";
+
+            listEl.appendChild(row);
+        });
+
+        // Kërkim i menjëhershëm me @username në drejtori për të nisur biseda të reja
+        if (queryRaw.length > 0) {
+            const existingHandles = new Set(chats.map(c => (c.username || "").toLowerCase()));
+            const matches = USER_DIRECTORY.filter(u => {
+                if (u.username.toLowerCase() === currentUser.username.toLowerCase()) return false;
+                if (existingHandles.has(u.username.toLowerCase())) return false;
+                return u.username.toLowerCase().includes(queryRaw) || u.name.toLowerCase().includes(queryRaw);
+            });
+
+            if (matches.length > 0) {
+                const sec = document.createElement("div");
+                sec.style.cssText = "padding:7px 14px;font-size:11px;font-weight:800;color:var(--accent-teal);background:var(--bg-header);text-transform:uppercase;";
+                sec.textContent = "Nis bisedë me @username";
+                listEl.appendChild(sec);
+
+                matches.forEach(u => {
+                    const item = document.createElement("div");
+                    item.className = "chat-row";
+                    item.onclick = () => openChatWithDirectoryUser(u);
+                    item.innerHTML =
+                        '<div class="avatar-circle ' + (u.isDeveloper ? "avatar-dev" : "") + '" style="background:' + escapeHtml(u.color) + ';">' + escapeHtml(u.initials) + "</div>" +
+                        '<div style="flex:1;min-width:0;">' +
+                            '<div style="font-size:14px;font-weight:700;">' + escapeHtml(u.name) + ' ' + (u.isDeveloper ? '<span class="badge-dev">&lt;/&gt; DEV</span>' : "") + "</div>" +
+                            '<div style="font-size:12px;color:var(--accent-teal);font-weight:600;">' + escapeHtml(u.username) + "</div>" +
+                        "</div>" +
+                        '<span style="font-size:11.5px;font-weight:700;color:var(--accent-green);">Bisedo</span>';
+                    listEl.appendChild(item);
+                });
+            }
+        }
+    };
+
+    function openChatWithDirectoryUser(userObj) {
+        const existing = chats.find(c => (c.username || "").toLowerCase() === userObj.username.toLowerCase());
+        if (existing) {
+            selectChat(existing.id);
+            clearSearch();
+            return;
+        }
+
+        const now = getTimeNow();
+        const newChat = {
+            id: "chat_" + userObj.username.replace(/[^a-z0-9]/g, "") + "_" + Date.now(),
+            name: userObj.name,
+            username: userObj.username,
+            initials: userObj.initials,
+            color: userObj.color,
+            isDeveloperContact: !!userObj.isDeveloper,
+            isSystemChat: false,
+            statusText: "në linjë • " + userObj.username,
+            unread: 0,
+            lastTime: now,
+            autoReplies: [
+                "Përshëndetje " + currentUser.displayName + "! Si po shkon?",
+                "E mora mesazhin tënd me " + userObj.username + ".",
+                "Mund të bëjmë edhe voice ose video call këtu."
+            ],
+            messages: []
+        };
+
+        chats.unshift(newChat);
+        saveState();
+        clearSearch();
+        selectChat(newChat.id);
+        showToast("U hap biseda me " + userObj.username);
+    }
+
+    window.selectChat = function (chatId) {
+        activeChatId = chatId;
+        const chat = chats.find(c => c.id === chatId);
+        if (!chat) return;
+
+        cancelReply();
+        closeAllMessageMenus();
+        chat.unread = 0;
+        saveState();
+
+        const av = document.getElementById("active-avatar");
+        av.textContent = chat.initials || "U";
+        av.style.background = chat.color || "#008069";
+        av.classList.toggle("avatar-dev", chat.username === "@developer");
+
+        document.getElementById("active-name").textContent = chat.name;
+        document.getElementById("active-dev-badge").classList.toggle("hidden", chat.username !== "@developer");
+
+        const statusEl = document.getElementById("active-status");
+        if (currentUser.isDeveloper && chat.isSystemChat) {
+            statusEl.textContent = "Akses i plotë @developer • Bisedë e sistemit";
+        } else {
+            statusEl.textContent = chat.statusText || "në linjë";
+        }
+
+        renderSidebar();
+        renderMessages();
+        hideSidebarMobile();
+    };
+
+    function hideSidebarMobile() {
+        if (window.innerWidth <= 768) {
+            document.getElementById("sidebar").classList.add("mobile-hidden");
+        }
+    }
+
+    window.showSidebarMobile = function () {
+        document.getElementById("sidebar").classList.remove("mobile-hidden");
+    };
+
+    // Renderimi i mesazheve në stilin e WhatsApp
+    function renderMessages() {
+        const container = document.getElementById("messages-container");
+        container.innerHTML = "";
+
+        const chat = chats.find(c => c.id === activeChatId);
+        if (!chat) return;
+
+        const notice = document.createElement("div");
+        notice.className = "e2ee-notice";
+        notice.textContent = currentUser.isDeveloper && chat.isSystemChat
+            ? "🔒 Modaliteti @developer: Akses i plotë në lexim dhe ndërhyrje në këtë bisedë të sistemit."
+            : "🔒 Mesazhet dhe thirrjet janë të enkriptuara skaj-më-skaj në këtë sesion.";
+        container.appendChild(notice);
+
+        const visibleMsgs = (chat.messages || []).filter(m => !m.deletedForMe);
+        let prevDate = null;
+        let prevGroupKey = null;
+
+        visibleMsgs.forEach(msg => {
+            const dateLbl = msg.dateLabel || "Sot";
+            if (dateLbl !== prevDate) {
+                const divider = document.createElement("div");
+                divider.className = "date-divider";
+                divider.textContent = dateLbl;
+                container.appendChild(divider);
+                prevDate = dateLbl;
+                prevGroupKey = null;
+            }
+
+            const isOut = msg.sender === "me";
+            const groupKey = (msg.sender || "") + "|" + (msg.senderName || "") + "|" + (msg.type === "call" ? "call" : "msg");
+            const isFirst = groupKey !== prevGroupKey;
+            prevGroupKey = groupKey;
+
+            const row = document.createElement("div");
+            row.className = "msg-row" + (isFirst ? " first-in-group" : "");
+
+            const quoteHtml = msg.replyTo && !msg.deletedForEveryone
+                ? '<div class="quote-box"><div style="font-weight:700;color:var(--accent-teal);">' + escapeHtml(msg.replyTo.author) + '</div><div style="color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(msg.replyTo.text) + "</div></div>"
+                : "";
+
+            const senderLabel = (!isOut && isFirst && (chat.isSystemChat || msg.senderName))
+                ? '<div style="font-size:11.5px;font-weight:700;color:var(--accent-teal);margin-bottom:2px;">' + escapeHtml(msg.senderName || chat.name) + "</div>"
+                : "";
+
+            const devSenderLabel = (isOut && isFirst && currentUser.isDeveloper && chat.isSystemChat)
+                ? '<div style="font-size:10.5px;font-weight:700;font-family:monospace;color:#d97706;margin-bottom:2px;">&lt;/&gt; @developer</div>'
+                : "";
+
+            let bodyHtml = "";
+            if (msg.deletedForEveryone) {
+                bodyHtml = '<span style="font-style:italic;font-size:12.5px;color:var(--text-muted);">🚫 Ky mesazh u fshi</span>';
+            } else if (msg.type === "photo") {
+                bodyHtml =
+                    '<div><img src="' + escapeHtml(msg.mediaUrl) + '" alt="Foto" onclick="openMediaViewer(\'photo\', \'' + escapeHtml(msg.mediaUrl) + '\', \'' + escapeHtml(msg.fileName || "Foto") + '\')" style="max-width:260px;max-height:240px;border-radius:8px;display:block;cursor:pointer;object-fit:cover;">' +
+                    (msg.caption ? '<div style="font-size:13.5px;margin-top:5px;">' + escapeHtml(msg.caption) + "</div>" : "") +
+                    "</div>";
+            } else if (msg.type === "video") {
+                bodyHtml =
+                    '<div style="max-width:280px;"><video src="' + escapeHtml(msg.mediaUrl) + '" controls playsinline style="width:100%;max-height:240px;border-radius:8px;background:#000;display:block;"></video>' +
+                    (msg.caption ? '<div style="font-size:13.5px;margin-top:5px;">' + escapeHtml(msg.caption) + "</div>" : "") +
+                    "</div>";
+            } else if (msg.type === "voice") {
+                bodyHtml =
+                    '<div style="display:flex;align-items:center;gap:10px;min-width:190px;padding:3px 0;">' +
+                        '<button type="button" onclick="playVoiceSimulated(this)" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--accent-teal);color:#fff;cursor:pointer;font-size:12px;">▶</button>' +
+                        '<div style="flex:1;">' +
+                            '<div style="height:4px;border-radius:999px;background:rgba(134,150,160,0.35);overflow:hidden;"><div class="voice-bar" style="height:100%;width:0;background:var(--accent-green);transition:width 0.3s linear;"></div></div>' +
+                            '<div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;">Mesazh zanor • ' + escapeHtml(msg.duration || "0:03") + "</div>" +
+                        "</div>" +
+                    "</div>";
+            } else if (msg.type === "doc") {
+                bodyHtml =
+                    '<div style="display:flex;align-items:center;gap:10px;padding:4px 2px;">' +
+                        '<span style="font-size:24px;">📄</span>' +
+                        '<div><div style="font-size:13px;font-weight:700;">' + escapeHtml(msg.fileName || "Dokument_Projekti.pdf") + '</div><div style="font-size:11px;color:var(--text-muted);">PDF • 1.2 MB</div></div>' +
+                    "</div>";
+            } else if (msg.type === "call") {
+                bodyHtml =
+                    '<div style="display:flex;align-items:center;gap:9px;padding:3px 2px;">' +
+                        '<span style="font-size:18px;">' + (msg.callType === "video" ? "📹" : "📞") + "</span>" +
+                        '<div><div style="font-size:13px;font-weight:700;">' + escapeHtml(msg.text) + '</div><div style="font-size:11px;color:var(--text-muted);">' + escapeHtml(msg.duration || "E përfunduar") + "</div></div>" +
+                    "</div>";
+            } else {
+                bodyHtml = '<span style="font-size:14px;line-height:19px;white-space:pre-wrap;">' + escapeHtml(msg.text) + "</span>";
+            }
+
+            let tickHtml = "";
+            if (isOut && !msg.deletedForEveryone) {
+                const st = msg.status || "read";
+                if (st === "sent") {
+                    tickHtml = '<span title="Dërguar">✓</span>';
+                } else if (st === "delivered") {
+                    tickHtml = '<span title="Dorëzuar">✓✓</span>';
+                } else {
+                    tickHtml = '<span class="tick-read" title="Lexuar">✓✓</span>';
+                }
+            }
+
+            const metaHtml =
+                '<span class="msg-meta">' + escapeHtml(msg.time || getTimeNow()) + (tickHtml ? " " + tickHtml : "") + "</span>";
+
+            const quickBtns = QUICK_EMOJIS.map(em =>
+                '<button type="button" class="msg-action-btn" onclick="event.stopPropagation(); reactToMessage(\'' + escapeHtml(msg.id) + '\', \'' + em + '\')">' + em + "</button>"
+            ).join("");
+
+            const actionsHtml = !msg.deletedForEveryone
+                ? '<div class="msg-actions" style="order:' + (isOut ? -1 : 1) + ';">' +
+                      quickBtns +
+                      '<button type="button" class="msg-action-btn" title="Përgjigju" onclick="event.stopPropagation(); beginReply(\'' + escapeHtml(msg.id) + '\')">↩</button>' +
+                      '<button type="button" class="msg-action-btn" title="Veprime" onclick="event.stopPropagation(); toggleRowMenu(this)">▾</button>' +
+                  "</div>"
+                : "";
+
+            const dropdownHtml =
+                '<div class="msg-menu-dropdown ' + (isOut ? "out" : "in") + '">' +
+                    (!msg.deletedForEveryone
+                        ? '<button type="button" class="msg-menu-item" onclick="event.stopPropagation(); beginReply(\'' + escapeHtml(msg.id) + '\')">↩ Përgjigju</button>' +
+                          '<button type="button" class="msg-menu-item" onclick="event.stopPropagation(); copyMsg(\'' + escapeHtml(msg.id) + '\')">📋 Kopjo</button>' +
+                          (isOut ? '<button type="button" class="msg-menu-item danger" onclick="event.stopPropagation(); deleteMsg(\'' + escapeHtml(msg.id) + '\', \'everyone\')">🗑️ Fshi për të gjithë</button>' : "")
+                        : "") +
+                    '<button type="button" class="msg-menu-item danger" onclick="event.stopPropagation(); deleteMsg(\'' + escapeHtml(msg.id) + '\', \'me\')">🗑️ Fshi për mua</button>' +
+                "</div>";
+
+            let reactionsHtml = "";
+            if (!msg.deletedForEveryone && Array.isArray(msg.reactions) && msg.reactions.length > 0) {
+                const counts = {};
+                msg.reactions.forEach(r => {
+                    counts[r.emoji] = (counts[r.emoji] || 0) + 1;
+                });
+                const chips = Object.entries(counts).map(([emoji, count]) =>
+                    '<button type="button" class="reaction-chip" onclick="event.stopPropagation(); reactToMessage(\'' + escapeHtml(msg.id) + '\', \'' + emoji + '\')">' + emoji + (count > 1 ? " " + count : "") + "</button>"
+                ).join("");
+                reactionsHtml = '<div class="reactions-row ' + (isOut ? "out" : "in") + '">' + chips + "</div>";
+            }
+
+            row.innerHTML =
+                '<div class="msg-line ' + (isOut ? "out" : "in") + '">' +
+                    actionsHtml +
+                    '<div class="wa-bubble ' + (isOut ? "wa-bubble-out" : "wa-bubble-in") + (isFirst ? " has-tail" : "") + '">' +
+                        senderLabel +
+                        devSenderLabel +
+                        quoteHtml +
+                        bodyHtml +
+                        metaHtml +
+                    "</div>" +
+                "</div>" +
+                reactionsHtml +
+                dropdownHtml;
+
+            container.appendChild(row);
+        });
+
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // Veprimet mbi mesazhe: Reply, Reaksione, Kopjim, Fshirje
+    window.beginReply = function (msgId) {
+        const chat = chats.find(c => c.id === activeChatId);
+        if (!chat) return;
+        const target = chat.messages.find(m => String(m.id) === String(msgId));
+        if (!target || target.deletedForEveryone) return;
+
+        replyingTo = {
+            id: target.id,
+            author: target.sender === "me" ? (currentUser.isDeveloper ? "@developer" : "Ti") : (target.senderName || chat.name),
+            text: getMessagePreview(target)
+        };
+
+        document.getElementById("reply-author").textContent = "Përgjigje për " + replyingTo.author;
+        document.getElementById("reply-snippet").textContent = replyingTo.text;
+        document.getElementById("reply-bar").classList.remove("hidden");
+        closeAllMessageMenus();
+        document.getElementById("msg-input").focus();
+    };
+
+    window.cancelReply = function () {
+        replyingTo = null;
+        document.getElementById("reply-bar").classList.add("hidden");
+    };
+
+    window.reactToMessage = function (msgId, emoji) {
+        const chat = chats.find(c => c.id === activeChatId);
+        if (!chat) return;
+        const msg = chat.messages.find(m => String(m.id) === String(msgId));
+        if (!msg || msg.deletedForEveryone) return;
+
+        msg.reactions = msg.reactions || [];
+        const actor = currentUser.username || "me";
+        const idx = msg.reactions.findIndex(r => r.emoji === emoji && r.user === actor);
+        msg.reactions = msg.reactions.filter(r => r.user !== actor);
+        if (idx < 0) {
+            msg.reactions.push({ emoji: emoji, user: actor });
+        }
+
+        saveState();
+        closeAllMessageMenus();
+        renderMessages();
+    };
+
+    window.copyMsg = function (msgId) {
+        const chat = chats.find(c => c.id === activeChatId);
+        if (!chat) return;
+        const msg = chat.messages.find(m => String(m.id) === String(msgId));
+        if (!msg) return;
+
+        const text = getMessagePreview(msg);
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand("copy");
+            showToast("Mesazhi u kopjua");
+        } catch (err) {
+            showToast("Kopjimi nuk u realizua");
+        }
+        document.body.removeChild(ta);
+        closeAllMessageMenus();
+    };
+
+    window.deleteMsg = function (msgId, mode) {
+        const chat = chats.find(c => c.id === activeChatId);
+        if (!chat) return;
+        const msg = chat.messages.find(m => String(m.id) === String(msgId));
+        if (!msg) return;
+
+        if (mode === "everyone") {
+            msg.deletedForEveryone = true;
+            msg.text = "Ky mesazh u fshi";
+            msg.reactions = [];
+            showToast("U fshi për të gjithë");
+        } else {
+            msg.deletedForMe = true;
+            showToast("U fshi për ty");
+        }
+
+        saveState();
+        closeAllMessageMenus();
+        renderMessages();
+        renderSidebar();
+    };
+
+    window.toggleRowMenu = function (btn) {
+        const row = btn.closest(".msg-row");
+        const wasOpen = row && row.classList.contains("menu-open");
+        closeAllMessageMenus();
+        if (row && !wasOpen) {
+            row.classList.add("menu-open");
+        }
+    };
+
+    window.closeAllMessageMenus = function () {
+        document.querySelectorAll(".msg-row.menu-open").forEach(el => el.classList.remove("menu-open"));
+    };
+
+    // Dërgimi i mesazheve (tekst, foto, video, dokument, zanor)
+    window.handleComposerInput = function () {
+        const inp = document.getElementById("msg-input");
+        inp.style.height = "auto";
+        inp.style.height = Math.min(inp.scrollHeight, 120) + "px";
+
+        const hasText = inp.value.trim().length > 0;
+        document.getElementById("mic-btn").classList.toggle("hidden", hasText);
+        document.getElementById("send-btn").classList.toggle("hidden", !hasText);
+    };
+
+    window.handleComposerKeydown = function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendTextMessage();
+        }
+    };
+
+    function appendOutgoingMessage(msgPayload, triggerReply = true) {
+        const chat = chats.find(c => c.id === activeChatId);
+        if (!chat) return;
+
+        const now = getTimeNow();
+        const msgId = "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const replySnap = replyingTo ? { ...replyingTo } : null;
+
+        const fullMsg = {
+            id: msgId,
+            sender: "me",
+            time: now,
+            dateLabel: "Sot",
+            status: "sent",
+            replyTo: replySnap,
+            reactions: [],
+            ...msgPayload
+        };
+
+        chat.messages.push(fullMsg);
+        chat.lastTime = now;
+        chats = [chat, ...chats.filter(c => c.id !== chat.id)];
+
+        cancelReply();
+        saveState();
+        renderMessages();
+        renderSidebar();
+
+        setTimeout(() => {
+            const m = chat.messages.find(x => x.id === msgId);
+            if (m && !m.deletedForEveryone) {
+                m.status = "delivered";
+                saveState();
+                if (activeChatId === chat.id) renderMessages();
+            }
+        }, 450);
+
+        setTimeout(() => {
+            const m = chat.messages.find(x => x.id === msgId);
+            if (m && !m.deletedForEveryone) {
+                m.status = "read";
+                saveState();
+                if (activeChatId === chat.id) renderMessages();
+            }
+        }, 1100);
+
+        if (triggerReply) {
+            scheduleAutoReply(chat);
+        }
+    }
+
+    window.sendTextMessage = function () {
+        const inp = document.getElementById("msg-input");
+        const text = inp.value.trim();
+        if (!text) return;
+
+        inp.value = "";
+        inp.style.height = "auto";
+        handleComposerInput();
+        closeAllPopovers();
+
+        appendOutgoingMessage({
+            type: "text",
+            text: text
+        }, true);
+    };
+
+    function scheduleAutoReply(chat) {
+        const typingEl = document.getElementById("typing-indicator");
+        const typingTxt = document.getElementById("typing-text");
+
+        setTimeout(() => {
+            if (activeChatId === chat.id) {
+                typingTxt.textContent = chat.name + " po shkruan...";
+                typingEl.classList.remove("hidden");
+            }
+        }, 500);
+
+        setTimeout(() => {
+            const pool = chat.autoReplies && chat.autoReplies.length > 0 ? chat.autoReplies : ["Dakord, e mora!"];
+            const replyText = pool[Math.floor(Math.random() * pool.length)];
+            const now = getTimeNow();
+
+            chat.messages.push({
+                id: "reply_" + Date.now(),
+                sender: "them",
+                senderName: chat.name,
+                text: replyText,
+                time: now,
+                dateLabel: "Sot",
+                type: "text",
+                status: "read",
+                reactions: []
+            });
+            chat.lastTime = now;
+
+            if (activeChatId === chat.id) {
+                typingEl.classList.add("hidden");
+                renderMessages();
+            } else {
+                chat.unread = (chat.unread || 0) + 1;
+            }
+            saveState();
+            renderSidebar();
+        }, 1750);
+    }
+
+    window.sendVoiceNote = function () {
+        const secs = 2 + Math.floor(Math.random() * 6);
+        const dur = "0:0" + secs;
+        appendOutgoingMessage({
+            type: "voice",
+            duration: dur
+        }, true);
+        showToast("U dërgua mesazh zanor (" + dur + ")");
+    };
+
+    window.playVoiceSimulated = function (btn) {
+        const parent = btn.parentElement;
+        const bar = parent ? parent.querySelector(".voice-bar") : null;
+        if (!bar) return;
+        btn.textContent = "❚❚";
+        bar.style.width = "100%";
+        setTimeout(() => {
+            btn.textContent = "▶";
+            bar.style.width = "0%";
+        }, 1500);
+    };
+
+    window.togglePopover = function (id) {
+        const target = document.getElementById(id);
+        const isHidden = target.classList.contains("hidden");
+        closeAllPopovers();
+        if (isHidden) {
+            target.classList.remove("hidden");
+        }
+    };
+
+    function closeAllPopovers() {
+        document.getElementById("emoji-popover").classList.add("hidden");
+        document.getElementById("attach-popover").classList.add("hidden");
+    }
+
+    function renderEmojiPicker() {
+        const grid = document.getElementById("emoji-grid");
+        grid.innerHTML = "";
+        EMOJI_PICKER_LIST.forEach(em => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = em;
+            b.style.cssText = "border:none;background:transparent;font-size:20px;cursor:pointer;padding:4px;border-radius:6px;";
+            b.onclick = () => {
+                const inp = document.getElementById("msg-input");
+                inp.value += em;
+                handleComposerInput();
+                inp.focus();
+            };
+            grid.appendChild(b);
+        });
+    }
+
+    window.triggerMediaPicker = function (acceptAttr) {
+        closeAllPopovers();
+        const fileInp = document.getElementById("media-file-input");
+        fileInp.accept = acceptAttr;
+        fileInp.value = "";
+        fileInp.click();
+    };
+
+    window.handleMediaFileSelected = function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const isVideo = file.type.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+        const caption = document.getElementById("msg-input").value.trim();
+        if (caption) {
+            document.getElementById("msg-input").value = "";
+            handleComposerInput();
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            const dataUrl = ev.target.result;
+            appendOutgoingMessage({
+                type: isVideo ? "video" : "photo",
+                mediaUrl: dataUrl,
+                fileName: file.name,
+                caption: caption
+            }, true);
+            showToast(isVideo ? "Videoja u dërgua" : "Fotoja u dërgua");
+        };
+        reader.readAsDataURL(file);
+    };
+
+    window.sendDemoDocument = function () {
+        closeAllPopovers();
+        appendOutgoingMessage({
+            type: "doc",
+            fileName: "Specifikimet_WhatsApp_Demo.pdf"
+        }, true);
+        showToast("Dokumenti u dërgua");
+    };
+
+    window.openMediaViewer = function (kind, url, title) {
+        document.getElementById("media-viewer-title").textContent = title || "Media";
+        const box = document.getElementById("media-viewer-content");
+        if (kind === "video") {
+            box.innerHTML = '<video src="' + escapeHtml(url) + '" controls autoplay playsinline style="max-width:85vw;max-height:70vh;border-radius:10px;background:#000;"></video>';
+        } else {
+            box.innerHTML = '<img src="' + escapeHtml(url) + '" alt="Foto" style="max-width:85vw;max-height:70vh;border-radius:10px;object-fit:contain;">';
+        }
+        document.getElementById("media-viewer").classList.remove("hidden");
+    };
+
+    // Thirrjet Audio / Video me fallback të sigurt
+    window.startCall = function (callType) {
+        const chat = chats.find(c => c.id === activeChatId);
+        if (!chat) return;
+
+        callMuted = false;
+        activeCallSeconds = 0;
+        document.getElementById("call-mute-btn").textContent = "🎙️ Mikrofoni";
+        document.getElementById("call-badge").textContent = callType === "video" ? "VIDEO CALL • E2EE" : "VOICE CALL • E2EE";
+
+        const av = document.getElementById("call-avatar");
+        av.textContent = chat.initials || "U";
+        av.style.background = chat.color || "#008069";
+        av.classList.toggle("avatar-dev", chat.username === "@developer");
+
+        document.getElementById("call-name").textContent = chat.name;
+        document.getElementById("call-status").textContent = "Duke u lidhur...";
+        document.getElementById("call-modal").classList.remove("hidden");
+
+        const mediaBox = document.getElementById("call-media-box");
+        const fallbackNote = document.getElementById("call-fallback-note");
+        const videoEl = document.getElementById("call-video-preview");
+
+        if (callType === "video") {
+            mediaBox.classList.remove("hidden");
+            fallbackNote.textContent = "Duke aktivizuar kamerën...";
+        } else {
+            mediaBox.classList.add("hidden");
+        }
+
+        const startTimer = () => {
+            document.getElementById("call-status").textContent = "Në thirrje • 00:00";
+            clearInterval(activeCallTimer);
+            activeCallTimer = setInterval(() => {
+                activeCallSeconds++;
+                const mm = String(Math.floor(activeCallSeconds / 60)).padStart(2, "0");
+                const ss = String(activeCallSeconds % 60).padStart(2, "0");
+                document.getElementById("call-status").textContent = "Në thirrje • " + mm + ":" + ss;
+            }, 1000);
+        };
+
+        if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+            const constraints = callType === "video"
+                ? { video: { facingMode: "user" }, audio: true }
+                : { audio: true };
+
+            navigator.mediaDevices.getUserMedia(constraints)
+                .then(stream => {
+                    activeCallStream = stream;
+                    if (callType === "video") {
+                        videoEl.srcObject = stream;
+                        fallbackNote.textContent = "Kamera aktive";
+                    }
+                    startTimer();
+                })
+                .catch(() => {
+                    // Fallback i sigurt kur nuk jepet leje ose pajisja nuk ka kamerë/mikrofon
+                    if (callType === "video") {
+                        videoEl.style.display = "none";
+                        fallbackNote.textContent = "Modaliteti i simuluar i thirrjes (pa leje kamere/mikrofoni)";
+                    }
+                    startTimer();
+                });
+        } else {
+            if (callType === "video") {
+                videoEl.style.display = "none";
+                fallbackNote.textContent = "Modaliteti i simuluar i thirrjes në këtë shfletues";
+            }
+            startTimer();
+        }
+
+        window._pendingCallMeta = {
+            callType: callType,
+            targetName: chat.name
+        };
+    };
+
+    window.toggleCallMute = function () {
+        callMuted = !callMuted;
+        if (activeCallStream) {
+            activeCallStream.getAudioTracks().forEach(t => {
+                t.enabled = !callMuted;
+            });
+        }
+        document.getElementById("call-mute-btn").textContent = callMuted ? "🔇 Pa zë" : "🎙️ Mikrofoni";
+    };
+
+    window.endActiveCall = function () {
+        clearInterval(activeCallTimer);
+        activeCallTimer = null;
+
+        if (activeCallStream) {
+            activeCallStream.getTracks().forEach(t => t.stop());
+            activeCallStream = null;
+        }
+        const videoEl = document.getElementById("call-video-preview");
+        videoEl.srcObject = null;
+        videoEl.style.display = "";
+
+        document.getElementById("call-modal").classList.add("hidden");
+
+        const meta = window._pendingCallMeta;
+        window._pendingCallMeta = null;
+        if (meta) {
+            const mm = String(Math.floor(activeCallSeconds / 60)).padStart(2, "0");
+            const ss = String(activeCallSeconds % 60).padStart(2, "0");
+            appendOutgoingMessage({
+                type: "call",
+                callType: meta.callType,
+                text: meta.callType === "video" ? "Video call me " + meta.targetName : "Voice call me " + meta.targetName,
+                duration: "Kohëzgjatja " + mm + ":" + ss
+            }, false);
+        }
+    };
+
+    // Statuset (Stories), Profili dhe Informacioni i bisedës
+    window.openStoriesModal = function () {
+        renderStoriesList();
+        document.getElementById("stories-modal").classList.remove("hidden");
+    };
+
+    function renderStoriesList() {
+        const box = document.getElementById("stories-list");
+        box.innerHTML = "";
+        stories.forEach(st => {
+            const div = document.createElement("div");
+            div.style.cssText = "padding:10px 12px;border-radius:10px;background:var(--bg-input-muted);border-left:4px solid var(--accent-green);";
+            div.innerHTML =
+                '<div style="font-size:12px;font-weight:700;color:var(--accent-teal);">' + escapeHtml(st.author) + ' • <span style="color:var(--text-muted);font-weight:400;">' + escapeHtml(st.time) + "</span></div>" +
+                '<div style="font-size:13.5px;margin-top:4px;">' + escapeHtml(st.text) + "</div>";
+            box.appendChild(div);
+        });
+    }
+
+    window.publishNewStory = function () {
+        const inp = document.getElementById("new-story-input");
+        const txt = inp.value.trim();
+        if (!txt) return;
+
+        stories.unshift({
+            id: "st_" + Date.now(),
+            author: currentUser.displayName + " (" + currentUser.username + ")",
+            text: txt,
+            time: getTimeNow()
+        });
+        inp.value = "";
+        saveState();
+        renderStoriesList();
+        showToast("Statusi u publikua");
+    };
+
+    window.openProfileModal = function () {
+        document.getElementById("prof-name").textContent = currentUser.displayName;
+        document.getElementById("prof-user").textContent = currentUser.username;
+        document.getElementById("prof-device").textContent = deviceId;
+        document.getElementById("profile-modal").classList.remove("hidden");
+    };
+
+    window.resetDemoChats = function () {
+        chats = createDefaultChats();
+        if (!currentUser.isDeveloper && !chats.some(c => c.username === "@developer")) {
+            chats.unshift(createDefaultChats()[0]);
+        }
+        saveState();
+        renderSidebar();
+        if (chats[0]) selectChat(chats[0].id);
+        closeModal("profile-modal");
+        showToast("Bisedat u rivendosën");
+    };
+
+    window.openChatInfoModal = function () {
+        const chat = chats.find(c => c.id === activeChatId);
+        if (!chat) return;
+        document.getElementById("chat-info-body").innerHTML =
+            "<div><strong>Emri:</strong> " + escapeHtml(chat.name) + "</div>" +
+            "<div><strong>Username:</strong> " + escapeHtml(chat.username || "—") + "</div>" +
+            "<div><strong>Lloji:</strong> " + (chat.isSystemChat ? "Bisedë e sistemit (e dukshme për @developer)" : "Bisedë direkte") + "</div>" +
+            "<div><strong>Mesazhe totale:</strong> " + (chat.messages ? chat.messages.length : 0) + "</div>";
+        document.getElementById("chat-info-modal").classList.remove("hidden");
+    };
+
+    window.closeModal = function (id) {
+        document.getElementById(id).classList.add("hidden");
+    };
+
+    window.closeModalByBackdrop = function (event, id) {
+        if (event.target.id === id) {
+            closeModal(id);
+        }
+    };
+
+    // Nisja e aplikacionit
+    window.addEventListener("DOMContentLoaded", function () {
+        initTheme();
+        deviceId = initDeviceId();
+        getDeviceRegistry();
+        document.getElementById("login-device-info").textContent = "ID e pajisjes aktuale: " + deviceId;
+
+        if (checkSession()) {
+            bootMainApp();
+        } else {
+            document.getElementById("login-screen").classList.remove("hidden");
+        }
+    });
+})();
+</script>
+</body>
+</html>

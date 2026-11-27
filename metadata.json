@@ -1,0 +1,11 @@
+{
+  "name": "WhatsApp Shqip E2EE",
+  "description": "Aplikacion bisedash i enkriptuar fund-në-fund me sinkronizim në kohë reale, njoftime pop-up dhe lidhje 1 Username = 1 Pajisje.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="waGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#25d366" />
+      <stop offset="100%" stop-color="#008069" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#waGrad)" />
+  <path
+    d="M256 108c-82.8 0-150 64.9-150 145 0 29.8 9.3 57.5 25.3 80.6L113 404l73.5-18.8c21.2 11.4 45.4 17.8 69.5 17.8 82.8 0 150-64.9 150-145S338.8 108 256 108z"
+    fill="#ffffff"
+  />
+  <path
+    d="M222 252l22 22 48-50"
+    fill="none"
+    stroke="#008069"
+    stroke-width="22"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
